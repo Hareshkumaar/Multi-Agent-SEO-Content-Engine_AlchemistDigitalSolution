@@ -188,3 +188,11 @@ def test_llm_fallback_to_gemini_on_429(monkeypatch):
 
     res = llm_client.call_llm("sys", "usr")
     assert res.text == '{"ok": true}' and res.input_tokens == 12 and res.output_tokens == 34
+
+    # Also falls back to Gemini if Groq returns 404 (e.g. retired model in env)
+    resp_404 = httpx.Response(404, request=req)
+    monkeypatch.setitem(llm_client.PROVIDERS, "groq", lambda s, u, cfg: (_ for _ in ()).throw(
+        httpx.HTTPStatusError("404 Not Found", request=req, response=resp_404)
+    ))
+    res_404 = llm_client.call_llm("sys", "usr")
+    assert res_404.text == '{"ok": true}'

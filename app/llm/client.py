@@ -8,7 +8,7 @@ from app.core.config import get_settings
 from app.core.constants import HTTP_BACKOFF, HTTP_RETRIES, RETRY_STATUS
 from app.llm.providers import PROVIDERS
 
-FALLBACK_STATUS = (401, 402, 403, 429, 500, 502, 503)
+FALLBACK_STATUS = (400, 401, 402, 403, 404, 429, 500, 502, 503)
 
 
 @dataclass

@@ -49,7 +49,15 @@ def run_stream(init: dict):
                 "detail": detail,
             })
     except Exception as e:  # surface any agent failure to the UI instead of a dead stream
-        msg = str(e)[:300] or cfg["progress"]["error"]
+        detail = ""
+        resp = getattr(e, "response", None)
+        if resp is not None:
+            try:
+                err_json = resp.json()
+                detail = err_json.get("error", {}).get("message", "") or resp.text[:200]
+            except Exception:
+                detail = resp.text[:200]
+        msg = (f"{e} — {detail}" if detail else str(e))[:300] or cfg["progress"]["error"]
         yield sse({"article_id": aid, "node": "error", "error": msg, "message": msg, "detail": msg})
         return
     yield sse({"article_id": aid, "node": "done", "detail": cfg["progress"]["done_message"]})
