@@ -4,7 +4,7 @@ from app.core.config import Settings
 from app.core.constants import HTTP_TIMEOUT, LLM_MAX_TOKENS
 
 URL = "https://api.groq.com/openai/v1/chat/completions"
-FALLBACK_MODELS = ("llama-3.3-70b-versatile", "openai/gpt-oss-120b", "llama-3.1-8b-instant")
+FALLBACK_MODELS = ("openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b")
 
 
 def _call_model(model: str, system: str, user: str, s: Settings) -> tuple[str, int, int]:
@@ -33,7 +33,7 @@ def complete(system: str, user: str, s: Settings) -> tuple[str, int, int]:
             return _call_model(model, system, user, s)
         except httpx.HTTPStatusError as e:
             last_err = e
-            if e.response.status_code not in (400, 404, 503) or idx == len(models) - 1:
+            if e.response.status_code not in (400, 404, 429, 503) or idx == len(models) - 1:
                 raise
     assert last_err is not None
     raise last_err
