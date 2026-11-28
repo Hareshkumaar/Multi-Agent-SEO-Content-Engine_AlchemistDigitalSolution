@@ -1,6 +1,9 @@
-{% macro ring(value, size=150) %}
-<div class="ring" style="--pct: {{ value or 0 }}; width: {{ size }}px; height: {{ size }}px">
-  <svg viewBox="0 0 100 100" width="{{ size }}" height="{{ size }}"><circle class="ring__bg" cx="50" cy="50" r="45"/><circle class="ring__fg" cx="50" cy="50" r="45"/></svg>
-  <span class="ring__num">{{ value if value is not none else "-" }}</span>
+{% macro ring(value, size=88, cls="") %}
+<div class="ring {{ cls }}" style="--pct: {{ value if value is not none else 0 }}; width: {{ size }}px; height: {{ size }}px" data-ring>
+  <svg viewBox="0 0 100 100" width="{{ size }}" height="{{ size }}" aria-hidden="true">
+    <circle class="ring__bg" cx="50" cy="50" r="45"/>
+    <circle class="ring__fg" cx="50" cy="50" r="45"/>
+  </svg>
+  <span class="ring__num" data-ring-value>{{ value if value is not none else "-" }}</span>
 </div>
 {% endmacro %}

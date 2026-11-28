@@ -1,0 +1,29 @@
+{% from "components/icon.html" import icon %}
+
+{% macro primary_button(label, icon_name="arrow", href="", id="", type="button", cls="", disabled=False, attrs="") %}
+{% if href %}
+<a class="btn {{ cls }}" {% if id %}id="{{ id }}"{% endif %} href="{{ href }}" {% if disabled %}aria-disabled="true" tabindex="-1"{% endif %} {{ attrs|safe }}>
+  <span class="btn__label">{{ label }}</span>
+  <span class="btn__dot">{{ icon(icon_name) }}</span>
+</a>
+{% else %}
+<button class="btn {{ cls }}" {% if id %}id="{{ id }}"{% endif %} type="{{ type }}" {% if disabled %}disabled aria-disabled="true"{% endif %} {{ attrs|safe }}>
+  <span class="btn__label">{{ label }}</span>
+  <span class="btn__dot">{{ icon(icon_name) }}</span>
+</button>
+{% endif %}
+{% endmacro %}
+
+{% macro secondary_button(label, icon_name="check", href="", id="", type="button", cls="", disabled=False, attrs="") %}
+{% if href %}
+<a class="btn btn--dark {{ cls }}" {% if id %}id="{{ id }}"{% endif %} href="{{ href }}" {% if disabled %}aria-disabled="true" tabindex="-1"{% endif %} {{ attrs|safe }}>
+  <span class="btn__label">{{ label }}</span>
+  <span class="btn__dot">{{ icon(icon_name) }}</span>
+</a>
+{% else %}
+<button class="btn btn--dark {{ cls }}" {% if id %}id="{{ id }}"{% endif %} type="{{ type }}" {% if disabled %}disabled aria-disabled="true"{% endif %} {{ attrs|safe }}>
+  <span class="btn__label">{{ label }}</span>
+  <span class="btn__dot">{{ icon(icon_name) }}</span>
+</button>
+{% endif %}
+{% endmacro %}

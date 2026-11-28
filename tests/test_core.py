@@ -46,25 +46,145 @@ def test_router():
 
 
 def test_status_transitions(monkeypatch):
-    monkeypatch.setattr(articles, "get", lambda i: {"id": i, "status": "draft"})
-    monkeypatch.setattr(articles, "update", lambda i, f: {"id": i, **f})
+    state = {"id": 1, "status": "draft", "topic": "seo tips", "meta_title": "SEO Tips"}
+    monkeypatch.setattr(articles, "get", lambda i: dict(state))
+    monkeypatch.setattr(articles, "update", lambda i, f: state.update(f) or dict(state))
+
     assert client.patch("/api/articles/1/status", json={"status": "published"}).status_code == 400
-    assert client.patch("/api/articles/1/status", json={"status": "approved"}).status_code == 200
-    assert client.get("/api/articles/1/export?format=md").status_code == 400    # not approved yet
+    assert client.get("/api/articles/1/export?format=md").status_code == 400
+
+    res_app = client.patch("/api/articles/1/status", json={"status": "approved"})
+    assert res_app.status_code == 200 and res_app.json()["status"] == "approved"
+    assert client.get("/api/articles/1/export?format=md").status_code == 400
+
+    res_pub = client.patch("/api/articles/1/status", json={"status": "published"})
+    assert res_pub.status_code == 200 and res_pub.json()["status"] == "published"
+    assert res_pub.json()["slug_url"] == "/seo-tips"
+    assert res_pub.json()["published_at"] is not None
+
+    assert client.patch("/api/articles/1/status", json={"status": "approved"}).status_code == 400
+
+
+def test_config_and_stats(monkeypatch):
+    monkeypatch.setattr(
+        articles,
+        "select",
+        lambda *a, **k: [{"quality_score": 80}, {"quality_score": 92}, {"quality_score": None}],
+    )
+    cfg = client.get("/api/config")
+    assert cfg.status_code == 200
+    data = cfg.json()
+    assert data["limits"]["title_max"] == 60
+    assert data["limits"]["description_max"] == 155
+    assert data["limits"]["pass_score"] == 80
+    assert len(data["agents"]) == 4
+
+    stats = client.get("/api/stats")
+    assert stats.status_code == 200
+    assert stats.json() == {"average_score": 86, "total_articles": 3}
 
 
 def test_pages_render(monkeypatch):
-    monkeypatch.setattr(articles, "get", lambda i: {"id": i, "topic": "seo tips", "status": "approved", "mode": "bilingual",
-                        "quality_score": 72, "content_markdown": "# SEO Tips\n\n## FAQ\n### Why?\nBecause.",
-                        "meta_title": "t", "meta_description": "d", "outline_json": {"faqs": ["Why?"]}})
-    monkeypatch.setattr(agent_runs, "select", lambda *a, **k: [{"agent_name": "writer_revision", "latency_ms": 4000,
-                        "input_tokens": 10, "output_tokens": 20}])
-    assert client.get("/").status_code == 200 and client.get("/dashboard").status_code == 200
+    sample = {
+        "id": 1,
+        "topic": "seo tips",
+        "status": "published",
+        "mode": "bilingual",
+        "search_intent": "Informational",
+        "quality_score": 86,
+        "content_markdown": "# SEO Tips\n\n## FAQ\n### Why?\nBecause.",
+        "bilingual_summary": "Mukhtasar khulasa.",
+        "meta_title": "SEO Tips Guide",
+        "meta_description": "Learn practical SEO tips.",
+        "outline_json": {"faqs": ["Why?"]},
+        "research_brief_json": {
+            "intent_reason": "Users want practical SEO tips.",
+            "secondary_keywords": ["seo checklist", "on-page seo", "keyword research"],
+        },
+        "critic_report_json": {
+            "keyword_placement": 78,
+            "readability": 88,
+            "factual_consistency": 95,
+            "fluff": 85,
+            "feedback": [{"issue": "Add more examples", "fix": "Include two local examples", "severity": "medium"}],
+        },
+        "published_at": "2026-11-28T11:55:00+00:00",
+    }
+    monkeypatch.setattr(articles, "get", lambda i: dict(sample))
+    monkeypatch.setattr(articles, "select", lambda *a, **k: [{"id": 1, "created_at": "2026-11-28T10:00:00Z"}])
+    monkeypatch.setattr(
+        agent_runs,
+        "select",
+        lambda *a, **k: [{"agent_name": "writer_revision", "latency_ms": 4000, "input_tokens": 10, "output_tokens": 20}],
+    )
+
+    assert client.get("/").status_code == 200
+    assert client.get("/dashboard").status_code == 200
     assert client.get("/health").json() == {"status": "ok"}
-    page = client.get("/articles/1/review")
-    assert page.status_code == 200 and "Below 80" in page.text
-    edit = client.get("/articles/1/edit")
-    assert edit.status_code == 200 and "SEO snapshot" in edit.text
+
+    review = client.get("/articles/1/review")
+    assert review.status_code == 200 and "Rubric" in review.text and "/seo-tips-guide" in review.text
+    assert 'id="nav-home" href="/"' in review.text
+    assert 'class="rail__link is-active" id="nav-new_brief"' in review.text
+
+    edit_page = client.get("/articles/1/edit")
+    assert edit_page.status_code == 200
+
+    insights = client.get("/articles/1/insights")
+    assert insights.status_code == 200 and "Pipeline insights" in insights.text and "Add more examples" in insights.text
+    assert ">Rubric</h2>" not in insights.text
+    assert 'class="rail__link is-active" id="nav-insights"' in insights.text
+
+    insights_idx = client.get("/insights")
+    assert insights_idx.status_code == 200 and "Pipeline insights" in insights_idx.text
+
     for fmt, marker in (("md", "# SEO Tips"), ("html", "FAQPage"), ("json", '"faqs"')):
         r = client.get(f"/api/articles/1/export?format={fmt}")
         assert r.status_code == 200 and marker in r.text
+
+    # Empty state on /insights when no articles exist
+    monkeypatch.setattr(articles, "select", lambda *a, **k: [])
+    empty_insights = client.get("/insights")
+    assert empty_insights.status_code == 200 and "Generate an article first" in empty_insights.text
+
+    # Draft and approved review states render expected dynamic labels
+    monkeypatch.setattr(articles, "get", lambda i: {**sample, "status": "draft", "critic_report_json": None})
+    draft_review = client.get("/articles/1/review")
+    assert draft_review.status_code == 200 and "Read the article, then edit or approve it." in draft_review.text
+
+    monkeypatch.setattr(articles, "get", lambda i: {**sample, "status": "approved"})
+    approved_review = client.get("/articles/1/review")
+    assert approved_review.status_code == 200 and "Approved. Publish to unlock the exports." in approved_review.text
+    assert 'class="stepper-pill stepper-pill--current is-pulsing" data-step-id="published"' in approved_review.text
+    assert 'class="live-now" id="live-now" hidden' in approved_review.text
+    assert 'data-action="publish"' in approved_review.text
+    assert 'data-export="md"' not in approved_review.text
+
+    # Public slug route serves the published article
+    monkeypatch.setattr(articles, "select", lambda *a, **k: [dict(sample)])
+    pub_page = client.get("/seo-tips-guide")
+    assert pub_page.status_code == 200 and "# SEO Tips" in pub_page.text
+
+
+def test_llm_fallback_to_gemini_on_429(monkeypatch):
+    import httpx
+    from types import SimpleNamespace
+    from app.llm import client as llm_client
+
+    req = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+    resp = httpx.Response(429, request=req)
+
+    def fail_groq(system, user, s):
+        raise httpx.HTTPStatusError("429 Too Many Requests", request=req, response=resp)
+
+    def ok_gemini(system, user, s):
+        return '{"ok": true}', 12, 34
+
+    monkeypatch.setattr(llm_client, "get_settings", lambda: SimpleNamespace(
+        llm_provider="groq", groq_api_key="gsk_test", gemini_api_key="AIza_test"
+    ))
+    monkeypatch.setitem(llm_client.PROVIDERS, "groq", fail_groq)
+    monkeypatch.setitem(llm_client.PROVIDERS, "gemini", ok_gemini)
+
+    res = llm_client.call_llm("sys", "usr")
+    assert res.text == '{"ok": true}' and res.input_tokens == 12 and res.output_tokens == 34

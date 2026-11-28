@@ -1,0 +1,17 @@
+{% from "components/icon.html" import icon %}
+
+{% macro feedback_row(item) %}
+{% set raw_issue = item.issue or "" %}
+{% set short_issue = raw_issue.split(" — ")[0].split(" - ")[0] %}
+<details class="feedback-item">
+  <summary class="feedback-item__summary">
+    <span class="feedback-item__badge" aria-hidden="true">!</span>
+    <span class="feedback-item__issue">{{ short_issue }}</span>
+    <span class="feedback-item__chev" aria-hidden="true">{{ icon('chevron_down', 'icon--xs') }}</span>
+  </summary>
+  <div class="feedback-item__body">
+    {% if short_issue != raw_issue %}<p class="feedback-item__detail">{{ raw_issue }}</p>{% endif %}
+    {% if item.fix %}<p class="feedback-item__fix">{{ item.fix }}</p>{% endif %}
+  </div>
+</details>
+{% endmacro %}

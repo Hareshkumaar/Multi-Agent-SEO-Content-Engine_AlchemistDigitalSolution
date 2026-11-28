@@ -11,6 +11,7 @@ create table if not exists articles (
   bilingual_summary text,
   quality_score int check (quality_score between 0 and 100),
   status text not null default 'draft' check (status in ('draft','approved','published')),
+  published_at timestamptz,
   created_at timestamptz not null default now(),
   -- extra columns used by the dashboard
   audience text,
@@ -35,8 +36,3 @@ create table if not exists agent_runs (
 
 create index if not exists agent_runs_article_idx on agent_runs (article_id);
 create index if not exists articles_status_idx on articles (status, created_at desc);
-
-grant usage on schema public to service_role;
-grant all on table public.articles to service_role;
-grant all on table public.agent_runs to service_role;
-grant usage, select on all sequences in schema public to service_role;

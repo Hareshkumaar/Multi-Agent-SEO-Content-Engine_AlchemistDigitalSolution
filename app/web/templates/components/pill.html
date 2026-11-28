@@ -1,2 +1,5 @@
-{# tone: "", yellow, white, green, red, ghost #}
-{% macro pill(text, tone="", block=False) %}<span class="pill{% if tone %} pill--{{ tone }}{% endif %}{% if block %} pill--block{% endif %}">{{ text }}</span>{% endmacro %}
+{# Pill component: tone in ("", yellow, white, green, dark, ghost, dashed) #}
+{% macro pill(text, tone="", cls="", icon_name="") %}
+{% from "components/icon.html" import icon %}
+<span class="pill{% if tone %} pill--{{ tone }}{% endif %} {{ cls }}">{% if icon_name %}{{ icon(icon_name, "icon--sm") }}{% endif %}<span>{{ text }}</span></span>
+{% endmacro %}

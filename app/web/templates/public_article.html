@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "components/card.html" import card %}
+{% from "components/pill.html" import pill %}
+{% from "components/buttons.html" import primary_button %}
+
+{% block title %}{{ a.meta_title or a.topic }} · {{ ui.site.name }}{% endblock %}
+{% block shell_class %}shell shell--landing{% endblock %}
+{% block rail %}{% endblock %}
+
+{% block topbar %}
+<header class="topbar">
+  <a class="topbar__brand" href="{{ ui.routes.landing }}">
+    <span class="rail__logo" aria-hidden="true">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+    </span>
+    <span>{{ ui.site.name }}</span>
+  </a>
+  <div class="row">
+    {{ pill(ui.status_labels.published, "green") }}
+    {{ primary_button(ui.pages.review.new_brief_label, "plus", href=ui.routes.dashboard, cls="btn--sm") }}
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<article class="stack">
+  {% call card("dark") %}
+  <div class="article-body" id="public-article-body"></div>
+  {% if a.mode == 'bilingual' and a.bilingual_summary %}
+  <div class="bilingual-box">
+    <div class="bilingual-box__label">{{ ui.pages.review.bilingual_label }}</div>
+    <p>{{ a.bilingual_summary }}</p>
+  </div>
+  {% endif %}
+  {% endcall %}
+</article>
+<script id="public-md" type="application/json">{{ (a.content_markdown or '')|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script>
+(() => {
+  const target = document.getElementById('public-article-body');
+  const raw = document.getElementById('public-md');
+  if (!target || !raw) return;
+  const md = JSON.parse(raw.textContent || '""');
+  target.innerHTML = DOMPurify.sanitize(marked.parse(md));
+})();
+</script>
+{% endblock %}

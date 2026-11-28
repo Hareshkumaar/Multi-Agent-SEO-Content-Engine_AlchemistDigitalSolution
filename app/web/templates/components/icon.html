@@ -1,16 +1,18 @@
 {% set PATHS = {
   'home': '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
   'plus': '<path d="M12 5v14M5 12h14"/>',
-  'bell': '<path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/>',
+  'bars': '<path d="M7 18v-5M12 18V7M17 18v-8"/>',
   'arrow': '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  'arrow_up_right': '<path d="M7 17L17 7M9 7h8v8"/>',
+  'play': '<polygon points="8,6 19,12 8,18"/>',
   'check': '<path d="M5 12l5 5 9-10"/>',
+  'edit': '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
+  'close': '<path d="M6 6l12 12M18 6L6 18"/>',
   'download': '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
-  'save': '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
-  'alert': '<path d="M12 8v5M12 17h.01"/><circle cx="12" cy="12" r="9"/>',
-  'edit': '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
-  'clock': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  'file': '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5"/>',
-  'chevron': '<path d="M9 6l6 6-6 6"/>',
-  'spark': '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/>'
+  'copy': '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>',
+  'book': '<path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>',
+  'alert': '<circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/>',
+  'chevron_down': '<path d="M6 9l6 6 6-6"/>',
+  'logo_x': '<path d="M7 7l10 10M17 7L7 17"/>'
 } %}
-{% macro icon(name) %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">{{ PATHS[name]|safe }}</svg>{% endmacro %}
+{% macro icon(name, cls="") %}<svg class="icon {{ cls }}" viewBox="0 0 24 24" aria-hidden="true">{{ PATHS.get(name, PATHS['arrow'])|safe }}</svg>{% endmacro %}

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "components/card.html" import card %}
+{% from "components/buttons.html" import primary_button %}
+{% from "components/progress_bar.html" import progress_bar %}
+{% from "components/feedback_row.html" import feedback_row %}
+{% from "components/keyword_chip.html" import keyword_chip %}
+{% from "components/card_state.html" import card_state %}
+
+{% block title %}{{ ui.pages.insights.title }} · {{ ui.site.name }}{% endblock %}
+{% block greeting %}{{ ui.pages.insights.greeting }}{% endblock %}
+
+{% block page_header %}
+<div class="page-head">
+  <h1 class="page-head__title">{{ ui.pages.insights.title }}</h1>
+  <p class="page-head__subtitle">{{ ui.pages.insights.subtitle }}</p>
+</div>
+{% endblock %}
+
+{% block content %}
+{% if not a %}
+  {% call card("dark") %}
+    <div class="stack">
+      {{ card_state("empty", ui.messages.empty.no_articles) }}
+      <div>{{ primary_button(ui.pages.new_brief.title, "plus", href=ui.routes.dashboard) }}</div>
+    </div>
+  {% endcall %}
+{% else %}
+<div class="stack insights-grid" id="insights-root" data-id="{{ a.id }}">
+  <div class="stats-grid">
+    {% for stat in ui.pages.insights.stats %}
+      {% if stat.key == 'quality_score' %}
+        {% set val = a.quality_score if a.quality_score is not none else "-" %}
+      {% elif stat.key == 'word_count' %}
+        {% set val = "{:,}".format(a.word_count or 0) %}
+      {% elif stat.key == 'search_intent' %}
+        {% set val = a.search_intent or "-" %}
+      {% elif stat.key == 'pipeline_ms' %}
+        {% set val = "%.1fs"|format((a.pipeline_ms or 0) / 1000) %}
+      {% else %}
+        {% set val = "-" %}
+      {% endif %}
+      {% call card(stat.color, cls="stat-card") %}
+        <div class="stat-card__value{% if stat.key == 'search_intent' %} stat-card__value--text{% endif %}">{{ val }}</div>
+        <div class="stat-card__label">{{ stat.label }}</div>
+      {% endcall %}
+    {% endfor %}
+  </div>
+
+  <div class="insights-mid insights-mid--single">
+    {% set feedback_items = report.feedback or [] %}
+    {% call card("dark", ui.pages.insights.feedback_title, is_empty=(feedback_items|length == 0)) %}
+    {% if feedback_items %}
+      <div class="feedback-list">
+        {% for item in feedback_items %}
+          {{ feedback_row(item) }}
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ card_state("empty", ui.messages.empty.feedback) }}
+    {% endif %}
+    {% endcall %}
+  </div>
+
+  <div class="insights-bottom">
+    {% set runs = a.agent_runs or [] %}
+    {% set max_ms = (runs|map(attribute='latency_ms')|list|max) if runs else 1 %}
+    {% call card("dark", ui.pages.insights.latency_title, is_empty=(runs|length == 0)) %}
+    {% if runs %}
+      <div class="stack">
+        {% for r in runs %}
+          {% set run_label = ui.agent_run_labels.get(r.agent_name, r.agent_name.replace("_", " ")|title) %}
+          {% set run_note = "%.1fs"|format((r.latency_ms or 0) / 1000) %}
+          {{ progress_bar(run_label, r.latency_ms or 0, max_ms or 1, run_note, "orange") }}
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ card_state("empty", ui.messages.empty.agent_runs) }}
+    {% endif %}
+    {% endcall %}
+
+    {% set has_seo = (a.meta_title or a.meta_description) %}
+    {% call card("dark", ui.pages.insights.seo_title, is_empty=(not has_seo)) %}
+    {% if has_seo %}
+      <div class="stack">
+        <div class="seo-block">
+          <div class="seo-block__bar">
+            <span>{{ ui.pages.insights.meta_title_label }}</span>
+            <span class="muted">{{ (a.meta_title or '')|length }} / {{ ui.limits.title_max }}</span>
+          </div>
+          <p class="seo-block__text">{{ a.meta_title or '-' }}</p>
+        </div>
+        <div class="seo-block">
+          <div class="seo-block__bar">
+            <span>{{ ui.pages.insights.meta_description_label }}</span>
+            <span class="muted">{{ (a.meta_description or '')|length }} / {{ ui.limits.description_max }}</span>
+          </div>
+          <p class="seo-block__text">{{ a.meta_description or '-' }}</p>
+        </div>
+      </div>
+    {% else %}
+      {{ card_state("empty", ui.messages.empty.seo) }}
+    {% endif %}
+    {% endcall %}
+
+    {% set brief_summary = brief.intent_reason or brief.audience_notes or '' %}
+    {% set brief_keywords = brief.secondary_keywords or [] %}
+    {% set has_brief = (brief_summary or brief_keywords|length > 0) %}
+    {% call card("dark", ui.pages.insights.brief_title, is_empty=(not has_brief)) %}
+    {% if has_brief %}
+      <div class="stack">
+        {% if brief_summary %}<p class="seo-block__text">{{ brief_summary }}</p>{% endif %}
+        {% if brief_keywords %}
+        <div class="row">
+          {% for kw in brief_keywords %}
+            {{ keyword_chip(kw) }}
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    {% else %}
+      {{ card_state("empty", ui.messages.empty.brief) }}
+    {% endif %}
+    {% endcall %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="/js/insights.js"></script>
+{% endblock %}

@@ -13,7 +13,11 @@ class Critic(BaseAgent):
         return run_checks(s["draft"], s["brief"]["primary_keyword"], s["outline"])
 
     def variables(self, s):
-        return {"brief": s["brief"], "outline": s["outline"], "draft": s["draft"], "checks": self._checks(s)}
+        outline_summary = {
+            "h1": s["outline"].get("h1", ""),
+            "sections": [sec.get("h2", "") for sec in s["outline"].get("sections", [])],
+        }
+        return {"brief": s["brief"], "outline": outline_summary, "draft": s["draft"], "checks": self._checks(s)}
 
     def _report(self, obj, s):
         """LLM rubric + code checks. Failed hard checks become high severity feedback and cap the score."""

@@ -1,0 +1,14 @@
+{% from "components/icon.html" import icon %}
+
+{% macro stepper_pill(step, clickable=False) %}
+{% if clickable %}
+<button type="button" class="stepper-pill stepper-pill--{{ step.state }} is-pulsing" data-step-id="{{ step.id }}" data-status="{{ step.id }}" aria-label="{{ step.label }}">
+  <span>{{ step.label }}</span>
+</button>
+{% else %}
+<span class="stepper-pill stepper-pill--{{ step.state }}" data-step-id="{{ step.id }}">
+  {% if step.state == "done" %}{{ icon('check', 'icon--xs') }}{% endif %}
+  <span>{{ step.label }}</span>
+</span>
+{% endif %}
+{% endmacro %}

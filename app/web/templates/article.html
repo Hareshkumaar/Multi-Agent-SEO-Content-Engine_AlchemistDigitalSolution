@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% from "components/card.html" import card %}
+{% from "components/pill.html" import pill %}
+{% from "components/buttons.html" import primary_button, secondary_button %}
+{% from "components/stepper_pill.html" import stepper_pill %}
+{% from "components/ring.html" import ring %}
+{% from "components/progress_bar.html" import progress_bar %}
+{% from "components/card_state.html" import card_state %}
+
+{% block title %}{{ a.topic }} · {{ ui.site.name }}{% endblock %}
+{% block greeting %}{{ ui.pages.review.greeting }}{% endblock %}
+
+{% block page_header %}
+<div class="page-head">
+  <h1 class="page-head__title">{{ a.topic }}</h1>
+  <span class="pill pill--white" id="article-status-chip">{{ ui.status_labels.get(a.status, a.status|title) }}</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="stack" id="review-root" data-id="{{ a.id }}" data-status="{{ a.status }}" data-edit-mode="{{ 'true' if edit_mode else 'false' }}">
+  <div class="review-top">
+    {% call card("white", cls="rubric-card", is_empty=(rubric_rows|length == 0)) %}
+    <div class="rubric-head">
+      <h2 class="card__title">{{ ui.pages.review.rubric_title }}</h2>
+      {{ ring(a.quality_score, size=56) }}
+    </div>
+    {% if rubric_rows %}
+      <div class="stack">
+        {% for row in rubric_rows %}
+          {{ progress_bar(row.label, row.value, 100, row.value, row.color) }}
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ card_state("empty", ui.messages.empty.rubric) }}
+    {% endif %}
+    {% endcall %}
+
+    {% call card("green", cls="status-card", id="status-card") %}
+    <div class="stepper-row" id="stepper">
+      {% for s in steps %}
+        {{ stepper_pill(s, clickable=(a.status == 'approved' and s.id == 'published')) }}
+      {% endfor %}
+    </div>
+    <p class="status-msg" id="status-message">{{ ui.messages.status.edit if edit_mode else ui.messages.status.get(a.status, '') }}</p>
+
+    <div class="live-now" id="live-now"{% if a.status != 'published' %} hidden{% endif %}>
+      <div class="live-now__title">{{ ui.pages.review.live_now_label }}</div>
+      <div class="live-now__time" id="published-time" data-published-at="{{ a.published_at or '' }}" data-prefix="{{ ui.pages.review.published_prefix }}"></div>
+      <div class="live-now__actions">
+        <span class="pill pill--dashed-dark slug-pill">
+          <span>{{ ui.pages.review.link_prefix }}</span>
+          <span id="slug-url">{{ a.slug_url }}</span>
+        </span>
+        {{ secondary_button(ui.pages.review.copy_link_label, "copy", id="copy-link", cls="btn--sm") }}
+        {{ primary_button(ui.pages.review.new_brief_label, "plus", href=ui.actions.new_brief, cls="btn--sm") }}
+      </div>
+    </div>
+    {% endcall %}
+  </div>
+
+  {% call card("dark", cls="article-card", id="article-card") %}
+  <div class="article-card__head">
+    <div class="article-card__title-group">
+      <h2 class="card__title">{{ ui.pages.review.article_title }}</h2>
+      <span class="pill {{ 'pill--yellow' if edit_mode else '' }}" id="editor-mode-chip">
+        {{ ui.pages.review.editing_label if edit_mode else ui.pages.review.read_only_label }}
+      </span>
+    </div>
+
+    <div class="article-card__actions{% if a.status == 'draft' %} article-card__actions--sticky{% endif %}" id="article-actions">
+      {% if a.status == 'draft' %}
+        {% set btn_list = ui.actions.edit if edit_mode else ui.actions.draft %}
+        {% for btn in btn_list %}
+          {% if btn.variant == 'primary' %}
+            {{ primary_button(btn.label, btn.icon, cls="btn--sm", attrs='data-action="' ~ btn.id ~ '"') }}
+          {% else %}
+            {{ secondary_button(btn.label, btn.icon, cls="btn--sm", attrs='data-action="' ~ btn.id ~ '"') }}
+          {% endif %}
+        {% endfor %}
+      {% elif a.status == 'approved' %}
+        {% for btn in ui.actions.approved %}
+          {% if btn.variant == 'primary' %}
+            {{ primary_button(btn.label, btn.icon, cls="btn--sm", attrs='data-action="' ~ btn.id ~ '"') }}
+          {% else %}
+            {{ secondary_button(btn.label, btn.icon, cls="btn--sm", attrs='data-action="' ~ btn.id ~ '"') }}
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        {% for exp in ui.exports %}
+          {{ secondary_button(exp.label, exp.icon, href="/api/articles/" ~ a.id ~ "/export?format=" ~ exp.format, cls="btn--sm", attrs='data-export="' ~ exp.format ~ '"') }}
+        {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+
+  {% if a.content_markdown %}
+    <div class="article-body-wrap" id="article-body-wrap">
+      <div class="article-body{% if edit_mode %} is-editing{% endif %}" id="article-body"{% if edit_mode %} contenteditable="true"{% endif %}></div>
+    </div>
+    <div class="article-more" id="article-more" hidden>
+      <button type="button" class="btn btn--dark btn--sm" id="toggle-more" aria-expanded="false">
+        <span class="btn__label">{{ ui.pages.review.see_more_label }}</span>
+        <span class="btn__dot">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </span>
+      </button>
+    </div>
+    {% if a.mode == 'bilingual' and a.bilingual_summary %}
+    <div class="bilingual-box">
+      <div class="bilingual-box__label">{{ ui.pages.review.bilingual_label }}</div>
+      <p>{{ a.bilingual_summary }}</p>
+    </div>
+    {% endif %}
+  {% else %}
+    {{ card_state("empty", ui.messages.empty.article) }}
+  {% endif %}
+  {% endcall %}
+</div>
+
+<script id="article-data" type="application/json">{{ a|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script src="/js/editor.js"></script>
+{% endblock %}

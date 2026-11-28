@@ -3,6 +3,8 @@ import html
 import json
 import re
 
+import markdown
+
 
 def faq_pairs(md: str) -> list[tuple[str, str]]:
     parts = re.split(r"(?im)^##\s*(?:faqs?|frequently asked).*$", md or "")
@@ -26,8 +28,6 @@ def _json(a: dict) -> str:
 
 
 def _html(a: dict) -> str:
-    import markdown
-
     schema = {"@context": "https://schema.org", "@type": "FAQPage",
               "mainEntity": [{"@type": "Question", "name": q,
                               "acceptedAnswer": {"@type": "Answer", "text": ans}}

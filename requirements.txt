@@ -1,8 +1,6 @@
 fastapi
 uvicorn
 langgraph
-langchain-groq
-langchain-google-genai
 pydantic>=2
 pydantic-settings
 supabase

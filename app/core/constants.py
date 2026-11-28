@@ -5,7 +5,9 @@ TITLE_MAX = 60
 DESC_MAX = 155
 FIRST_WORDS = 100
 MIN_WORDS = 1000
-TARGET_WORDS = 1150
+TARGET_WORDS = 1300
+TOPIC_MIN = 5
+TOPIC_MAX = 120
 
 # Critic loop
 PASS_SCORE = 80
@@ -15,9 +17,7 @@ MAX_REVISIONS = 1
 # LLM calls
 LLM_RETRIES = 2                 # extra attempts after invalid JSON
 LLM_MAX_TOKENS = 8192
-HTTP_RETRIES = 5
-MAX_WAIT = 60                   # longest single wait in seconds
-REASONING_EFFORT = "low"        # fewer hidden tokens on gpt-oss models
+HTTP_RETRIES = 3
 HTTP_BACKOFF = 2                # seconds, doubled each retry
 HTTP_TIMEOUT = 120
 RETRY_STATUS = (429, 500, 502, 503)
@@ -30,10 +30,10 @@ REF_CHARS = 4000
 INTENTS = ("Informational", "Commercial", "News Analysis")
 MODES = ("english", "bilingual")
 STATUSES = ("draft", "approved", "published")
-ALLOWED = {"draft": ["approved"], "approved": ["published", "draft"]}
-ACTION_LABELS = {"approved": "Approve", "published": "Publish", "draft": "Back to draft"}
+ALLOWED = {"draft": ["approved"], "approved": ["published"], "published": []}
+ACTION_LABELS = {"approved": "Approve", "published": "Publish"}
 EXPORT_FORMATS = ("md", "html", "json")
-EXPORTABLE = ("approved", "published")
+EXPORTABLE = ("published",)
 RUBRIC = ("keyword_placement", "readability", "factual_consistency", "fluff")
 
 # Pipeline

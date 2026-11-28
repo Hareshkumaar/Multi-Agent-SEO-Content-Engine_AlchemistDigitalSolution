@@ -2,11 +2,11 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from app.core.constants import DESC_MAX, MODES, STATUSES, TITLE_MAX
+from app.core.constants import DESC_MAX, MODES, STATUSES, TITLE_MAX, TOPIC_MAX, TOPIC_MIN
 
 
 class GenerateRequest(BaseModel):
-    topic: str = Field(min_length=5)
+    topic: str = Field(min_length=TOPIC_MIN, max_length=TOPIC_MAX)
     audience: str = "General readers"
     tone: str = "clear, practical"
     mode: Literal[MODES] = "english"  # type: ignore[valid-type]

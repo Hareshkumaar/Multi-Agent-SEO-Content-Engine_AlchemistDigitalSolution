@@ -1,0 +1,7 @@
+{% from "components/icon.html" import icon %}
+
+{% macro rail_icon(icon_name, href, label, active=False, id="") %}
+<a class="rail__link{% if active %} is-active{% endif %}" {% if id %}id="{{ id }}"{% endif %} href="{{ href }}" aria-label="{{ label }}"{% if active %} aria-current="page"{% endif %}>
+  {{ icon(icon_name) }}
+</a>
+{% endmacro %}

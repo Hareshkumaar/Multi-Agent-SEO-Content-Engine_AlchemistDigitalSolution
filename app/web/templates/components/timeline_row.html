@@ -1,0 +1,19 @@
+{% from "components/icon.html" import icon %}
+
+{% macro timeline_row(agent, now_label="Now") %}
+<li class="step" data-step="{{ agent.id }}" data-running-desc="{{ agent.active_description }}" data-running-detail="{{ agent.running_detail }}">
+  <span class="step__dot" aria-hidden="true">{{ icon('check', 'icon--xs step__check') }}</span>
+  <div class="step__body">
+    <div class="step__head">
+      <span class="step__name">{{ agent.step_label }}</span>
+      <span class="step__now" hidden>{{ now_label }}</span>
+    </div>
+    <div class="step__note" data-note hidden></div>
+    <div class="step__bar" hidden>
+      <div class="bar bar--yellow" role="progressbar" aria-label="{{ agent.step_label }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <i data-step-bar style="--v: 0"></i>
+      </div>
+    </div>
+  </div>
+</li>
+{% endmacro %}

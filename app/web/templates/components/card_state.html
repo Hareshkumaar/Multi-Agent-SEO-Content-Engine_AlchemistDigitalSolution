@@ -1,0 +1,5 @@
+{% macro card_state(kind="empty", message="") %}
+<div class="card-state card-state--{{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">
+  <p>{{ message }}</p>
+</div>
+{% endmacro %}

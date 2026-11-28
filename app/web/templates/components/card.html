@@ -1,6 +1,6 @@
-{# Usage: {% call card("orange", "Title", "c7") %}...{% endcall %} #}
-{% macro card(color="dark", title="", span="") %}
-<section class="card card--{{ color }} {{ span }}">
+{# Card component: tone in (dark, orange, blue, green, white, yellow) #}
+{% macro card(color="dark", title="", cls="", id="", is_empty=False) %}
+<section{% if id %} id="{{ id }}"{% endif %} class="card card--{{ color }} {{ cls }}{% if is_empty %} card--empty{% endif %}">
   {% if title %}<h2 class="card__title">{{ title }}</h2>{% endif %}
   {{ caller() }}
 </section>
